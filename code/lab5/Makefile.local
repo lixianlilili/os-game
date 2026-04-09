@@ -1,0 +1,26 @@
+ifndef MAKEFILE_FILESYS_LOCAL
+MAKEFILE_FILESYS_LOCAL := yes
+
+# 1. 核心：添加当前目录的源码文件（迁移后的 .cc 文件）
+# 所有 bitmap.cc/directory.cc 等都在 lab5 目录下，直接列文件名
+CCFILES += bitmap.cc \
+           directory.cc \
+           filehdr.cc \
+           filesys.cc \
+           fstest.cc \
+           openfile.cc \
+           synchdisk.cc \
+           disk.cc
+
+# 2. 调整头文件包含路径：
+# -I. ：包含当前目录（lab5）的头文件
+# -I../userprog ：若 userprog 与 lab5 同级，保留；否则调整路径
+# -I$(THREADS_DIR) ：包含 threads 目录的头文件
+INCPATH += -I. \
+           -I../userprog \
+           -I$(THREADS_DIR)
+
+# 3. 定义编译宏（保留原有逻辑，删除 FILESYS_STUB 相关）
+DEFINES += -DFILESYS_NEEDED -DFILESYS
+
+endif # MAKEFILE_FILESYS_LOCAL

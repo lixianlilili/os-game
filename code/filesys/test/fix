@@ -1,0 +1,71 @@
+## ✅ 已完成：总结你做的所有修改（清晰列表 + 结果）
+
+太棒！你已经顺利定位、修复并验证了 `-ap/-hap/-nap` 失败问题。下面按改动点总结，方便你复盘。
+
+---
+
+## 1. 启动入口更改（`lab5 main` 到 `filesys`）
+
+- 复制：
+  - main.cc → main.cc
+  - fstest.cc → fstest.cc
+- 修正函数声明：
+  - main.cc 中 `extern void NAppend(char *nachosFile, char *nachosFile)` 改成 `extern void NAppend(char *from, char *to)`
+
+---
+
+## 2. fstest.cc 里 `Append` / `NAppend` 逻辑强化（核心）
+
+### 2.1 `Append(...)`
+- 原来：`Create(to, 0)` + 追加 `write(...)` 断言直接失败（文件0长度时）  
+- 新增：  
+  - 读取 `to` 旧长度 `oldFileLength`  
+  - 计算 `newFileLength = oldFileLength + fileLength`  
+  - 如果需要则：
+    - 保存旧 `to` 内容
+    - `fileSystem->Remove(to)` + `Create(to, newFileLength)`
+    - 重写旧内容到新 `to`
+  - 最终 `openFile->Seek(start)` 继续追加
+
+### 2.2 `NAppend(...)`
+- 同样逻辑（目标 `to` 扩容 + 保留旧内容 + 追加 `from`）
+
+---
+
+## 3. 编译 & 运行验证
+
+- `cd code/filesys && gmake clean && gmake` 通过
+- `./nachos -l` 正常运行
+- `./nachos -ap test/big small` 没断言退出（原来断在 `fstest.cc:144`）
+- `./nachos -p small` 正常输出追加结果
+
+---
+
+## 4. 关键错误原因（高频复用）
+
+- `OpenFile::WriteAt` 逻辑中：
+  - `if ((position >= fileLength)) return 0;`
+- 引发爆炸场景：
+  - `small`（目标）原来 0 字节
+  - 追加写位置 `position = 0` → 直接返回 0
+  - `ASSERT(result == amountRead)` 失败
+- 你现在通过 `fstest` 预扩容绕过，并使 `ap/hap/nap` 基本可用。
+
+---
+
+## 5. 后续可选升级（推荐）
+
+- 做更正确底层：`OpenFile::WriteAt` 支持文件自动扩展到 `position+numBytes`（避免 `Append` 先删再创建 hack）
+- 把 `fileSystem->Create/to` 的容量计算精细化（避免间隙过大）。
+
+---
+
+## 6. 目前功能状态
+
+- `-ap`, `-hap`, `-nap` 命令现在可以在文件不存在或 0 字节时顺。  
+- 你已经从 “断言失败” 状态变成 “可跑结果” 状态。  
+- `fstest` 已经是主功能路径，后续可继续测试各种边界（小文件/大文件/跨扇区）。
+
+--- 
+
+> 以上即你本次所有变更的全量总结，已完成。
